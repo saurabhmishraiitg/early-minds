@@ -20,10 +20,16 @@ caddy trust
 em_start
 ```
 
+`run.sh` / `em_start` open **https://minds.local** (not `127.0.0.1`) when Caddy is installed.
+
 | Service | Port | Hostname |
 |---------|------|----------|
 | Vite UI (dev) | 5174 | https://minds.local |
 | Express API | 3100 | https://api.minds.local |
+
+Vite allows `minds.local` via `server.allowedHosts` in `client/vite.config.js`. If you see “Blocked request. This host…”, restart after pulling that config (`em_stop` then `em_start`).
+
+In **dev**, do not browse `http://127.0.0.1:3100` for the UI — that port is the API only. Use https://minds.local or http://127.0.0.1:5174.
 
 In **prod** (`RUN_MODE=prod` / `em_start_prod`), Express serves the built client on **3100**. Update Caddy to proxy `minds.local` → `3100` if you use prod mode often (dev workspace Caddyfile targets Vite `5174`).
 

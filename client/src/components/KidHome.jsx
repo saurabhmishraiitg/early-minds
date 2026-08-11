@@ -7,12 +7,32 @@ import { useApp } from "./AppContext.jsx";
 export default function KidHome() {
   const { settings } = useApp();
   const [sections, setSections] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
+    let cancelled = false;
     unlockAudio();
-    apiFetch("/api/sections").then(setSections).catch(console.error);
+    setLoading(true);
+    setError("");
+    apiFetch("/api/sections")
+      .then((data) => {
+        if (cancelled) return;
+        setSections(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message || "Could not load worlds");
+        setSections([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     speak(`Welcome to ${settings.appName || "Early Minds"}! Pick a world.`);
+    return () => {
+      cancelled = true;
+    };
   }, [settings.appName]);
 
   return (
@@ -35,6 +55,34 @@ export default function KidHome() {
           Exit
         </button>
       </header>
+
+      {loading ? <p className="em-prompt">Loading worlds…</p> : null}
+      {error ? (
+        <div className="em-card" style={{ borderColor: "#ef4444" }}>
+          <p className="em-prompt" style={{ marginTop: 0 }}>
+            Worlds could not load
+          </p>
+          <p style={{ fontWeight: 700 }}>{error}</p>
+          <p style={{ fontWeight: 600, color: "var(--em-ink-soft)" }}>
+            Start the app with <code>em_start</code> or <code>./run.sh</code>, then tap Retry.
+          </p>
+          <button
+            type="button"
+            className="em-tap em-tap-primary"
+            style={{ marginTop: 12 }}
+            onPointerDown={() => window.location.reload()}
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
+
+      {!loading && !error && sections.length === 0 ? (
+        <div className="em-card">
+          <p className="em-prompt">No worlds yet</p>
+          <p style={{ fontWeight: 700 }}>Ask a grown-up to add sections in Admin Mode.</p>
+        </div>
+      ) : null}
 
       <div className="em-grid-sections">
         {sections.map((section) => (
@@ -62,16 +110,19 @@ export function SectionActivities() {
   const { sectionId } = useParams();
   const [activities, setActivities] = useState([]);
   const [section, setSection] = useState(null);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     Promise.all([
       apiFetch("/api/sections"),
       apiFetch(`/api/activities?sectionId=${encodeURIComponent(sectionId)}`),
-    ]).then(([sections, acts]) => {
-      setSection(sections.find((s) => s.id === sectionId) || null);
-      setActivities(acts);
-    });
+    ])
+      .then(([sections, acts]) => {
+        setSection(sections.find((s) => s.id === sectionId) || null);
+        setActivities(acts);
+      })
+      .catch((err) => setError(err.message || "Could not load activities"));
   }, [sectionId]);
 
   return (
@@ -85,6 +136,12 @@ export function SectionActivities() {
         </div>
         <span style={{ width: 88 }} />
       </div>
+
+      {error ? (
+        <div className="em-card" style={{ borderColor: "#ef4444" }}>
+          <p className="em-prompt">{error}</p>
+        </div>
+      ) : null}
 
       <div className="em-grid-sections">
         {activities.map((act) => (
@@ -102,7 +159,7 @@ export function SectionActivities() {
             <span>{act.title}</span>
           </button>
         ))}
-        {activities.length === 0 ? (
+        {!error && activities.length === 0 ? (
           <div className="em-card">
             <p className="em-prompt">No activities yet</p>
             <Link className="em-tap" to="/kid">

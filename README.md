@@ -15,9 +15,11 @@ cd early-minds
 ./run.sh
 ```
 
+Opens **https://minds.local** when Caddy is available.
+
 - UI: https://minds.local  
 - API: https://api.minds.local/api/health  
-- Backup: http://localhost:5174 (UI) · http://localhost:3100/api/health  
+- Backup UI (dev only): http://127.0.0.1:5174 — not `:3100` (API)
 
 Shell helpers (after sourcing `~/.zshrc`): `em_start` · `em_stop` · `em_status` · `em_logs`
 

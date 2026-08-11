@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { playPop, speak } from "../lib/audio.js";
 import { apiFetch } from "../lib/api.js";
 
@@ -11,21 +11,29 @@ export default function PinGate({
   const [digits, setDigits] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const digitsRef = useRef("");
+  const lastTapRef = useRef(0);
 
   async function submit(nextDigits) {
-    if (nextDigits.length < 4) return;
+    const pin = String(nextDigits || "").trim();
+    if (pin.length < 4 || busy) return;
     setBusy(true);
     setError("");
     try {
       await apiFetch("/api/auth/verify-pin", {
         method: "POST",
-        body: JSON.stringify({ pin: nextDigits, purpose }),
+        body: JSON.stringify({ pin, purpose }),
       });
       playPop();
       onSuccess?.();
-    } catch {
-      setError("Oops — try again");
-      speak("Oops, try again");
+    } catch (err) {
+      const msg =
+        err?.status === 401
+          ? "Oops — try again"
+          : "Cannot reach server — is Early Minds running?";
+      setError(msg);
+      speak(err?.status === 401 ? "Oops, try again" : "Cannot reach server");
+      digitsRef.current = "";
       setDigits("");
     } finally {
       setBusy(false);
@@ -34,15 +42,24 @@ export default function PinGate({
 
   function press(n) {
     if (busy) return;
+    const now = Date.now();
+    // Ignore ghost duplicate pointer/mouse events within 80ms
+    if (now - lastTapRef.current < 80) return;
+    lastTapRef.current = now;
+
     playPop();
-    const next = `${digits}${n}`.slice(0, 4);
+    const next = `${digitsRef.current}${n}`.slice(0, 4);
+    digitsRef.current = next;
     setDigits(next);
     if (next.length === 4) submit(next);
   }
 
   function backspace() {
+    if (busy) return;
     playPop();
-    setDigits((d) => d.slice(0, -1));
+    const next = digitsRef.current.slice(0, -1);
+    digitsRef.current = next;
+    setDigits(next);
   }
 
   return (
@@ -79,8 +96,9 @@ export default function PinGate({
             disabled={busy}
             onPointerDown={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               if (key === "⌫") backspace();
-              else if (key === "OK") submit(digits);
+              else if (key === "OK") submit(digitsRef.current);
               else press(key);
             }}
           >

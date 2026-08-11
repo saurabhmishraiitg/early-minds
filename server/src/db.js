@@ -58,10 +58,13 @@ export function migrate() {
 export function getSetting(key, fallback = null) {
   const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(key);
   if (!row) return fallback;
+  const raw = row.value;
+  // Keep PIN-like digit strings as strings — JSON.parse("1234") becomes a number.
+  if (/^\d+$/.test(raw)) return raw;
   try {
-    return JSON.parse(row.value);
+    return JSON.parse(raw);
   } catch {
-    return row.value;
+    return raw;
   }
 }
 

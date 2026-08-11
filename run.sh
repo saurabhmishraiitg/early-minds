@@ -192,12 +192,29 @@ else
   wait_for_port "$UI_PORT" "Early Minds UI" 45
 fi
 
+# Prefer Caddy hostname whenever Caddy is available. Do not fall back to
+# 127.0.0.1 just because curl's dual-stack DNS for *.local is slow/flaky on macOS.
+OPEN_URL="http://127.0.0.1:$UI_PORT"
+if [ "$RUN_MODE" = "prod" ]; then
+  OPEN_URL="http://127.0.0.1:$API_PORT"
+fi
+
 if command -v caddy &>/dev/null; then
   CADDYFILE="$(workspace_resolve_caddyfile "$PROJECT_DIR/Caddyfile")"
   echo "🛡️  Starting Caddy reverse proxy ($CADDYFILE)..."
   log_startup "Caddy start ($CADDYFILE)"
   caddy stop &>/dev/null || true
   caddy start --config "$CADDYFILE"
+  OPEN_URL="https://minds.local"
+  # Health check forces IPv4 — bare curl often hangs on AAAA/mDNS for *.local.
+  sleep 1
+  if curl -4 -sk --max-time 5 "https://minds.local/" >/dev/null 2>&1; then
+    echo "✅ https://minds.local responds"
+    log_startup "minds.local health check OK"
+  else
+    echo "⚠️  https://minds.local not responding yet (still opening it — check caddy trust / hosts)"
+    log_startup "WARN minds.local health check failed; opening URL anyway"
+  fi
 else
   echo "💡 Tip: brew install caddy nss for https://minds.local (see README)"
 fi
@@ -214,22 +231,19 @@ echo "   🚀 Main UI:   https://minds.local"
 echo "   📊 API base:  https://api.minds.local/api"
 echo "   -------------------------------------------------------"
 if [ "$RUN_MODE" = "prod" ]; then
-  echo "   (Backup: http://localhost:$API_PORT — UI + /api, same process)"
+  echo "   (Backup: http://127.0.0.1:$API_PORT — UI + /api, same process)"
 else
-  echo "   (Backup UI: http://localhost:$UI_PORT  |  API: http://localhost:$API_PORT/api/health)"
+  echo "   (Backup UI: http://127.0.0.1:$UI_PORT  |  API: http://127.0.0.1:$API_PORT/api/health)"
+  echo "   (Do not use :$API_PORT for the UI in dev — that is the API only.)"
 fi
 echo ""
 echo "Tailing server.log — Ctrl-C stops the app. Use em_logs full for Vite output."
 
 (
   sleep 1
-  if command -v caddy &>/dev/null; then
-    open "https://minds.local"
-  elif [ "$RUN_MODE" = "prod" ]; then
-    open "http://localhost:$API_PORT"
-  else
-    open "http://localhost:$UI_PORT"
-  fi
+  echo "🌐 Opening $OPEN_URL"
+  log_startup "Opening browser $OPEN_URL"
+  open "$OPEN_URL"
 ) &
 
 workspace_logs_tail early-minds summary
