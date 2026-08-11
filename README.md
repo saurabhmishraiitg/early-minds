@@ -44,6 +44,8 @@ Default PIN for admin + teacher verification: **`1234`** (change in Admin → se
 ```
 target/data/early-minds.db   # SQLite
 target/uploads/              # optional media
+target/server/node_modules/  # server deps (symlinked from server/node_modules)
+target/client/node_modules/  # client deps (symlinked from client/node_modules)
 ~/workspace/logs/early-minds/  # startup.log, server.log, frontend-dev.log
 ```
 

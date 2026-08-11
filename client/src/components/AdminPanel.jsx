@@ -29,8 +29,8 @@ const EMPTY_ACTIVITY = `{
       "prompt": "Tap to listen!",
       "interactionType": "tap_audio_listen",
       "options": [
-        { "optionId": "opt_1", "label": "Yes", "emoji": "⭐", "isCorrect": true, "speakText": "Yes!" },
-        { "optionId": "opt_2", "label": "Nope", "emoji": "🌙", "isCorrect": false, "speakText": "Try again" }
+        { "optionId": "opt_1", "label": "Yes", "emoji": "⭐", "imageUrl": null, "audioUrl": null, "videoUrl": null, "factText": null, "isCorrect": true, "speakText": "Yes!" },
+        { "optionId": "opt_2", "label": "Nope", "emoji": "🌙", "imageUrl": null, "audioUrl": null, "videoUrl": null, "factText": null, "isCorrect": false, "speakText": "Try again" }
       ],
       "scaffoldedHint": {
         "prerequisitePracticeTask": {
@@ -58,6 +58,8 @@ export default function AdminPanel() {
   const [newSectionTitle, setNewSectionTitle] = useState("");
   const [newSectionIcon, setNewSectionIcon] = useState("🌈");
   const [banner, setBanner] = useState(null); // { kind: 'ok'|'warn'|'err', text: string }
+  const [deleteTarget, setDeleteTarget] = useState(null); // { id, title }
+  const [deleting, setDeleting] = useState(false);
 
   function showBanner(kind, text) {
     setBanner({ kind, text });
@@ -184,12 +186,31 @@ export default function AdminPanel() {
     }
   }
 
-  async function removeActivity(id) {
+  function askDeleteActivity(activity) {
     playPop();
-    if (!window.confirm("Delete this activity?")) return;
-    await apiFetch(`/api/activities/${id}`, { method: "DELETE" });
-    showBanner("ok", "Activity deleted");
-    await reload();
+    setDeleteTarget({ id: activity.activityId, title: activity.title || activity.activityId });
+  }
+
+  function cancelDelete() {
+    if (deleting) return;
+    playPop();
+    setDeleteTarget(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget?.id || deleting) return;
+    playPop();
+    setDeleting(true);
+    try {
+      await apiFetch(`/api/activities/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      showBanner("ok", `Deleted “${deleteTarget.title}”`);
+      await reload();
+    } catch (err) {
+      showBanner("err", err.message || "Delete failed");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   const bannerClass =
@@ -343,7 +364,7 @@ export default function AdminPanel() {
                 <span style={{ fontWeight: 700 }}>
                   {a.title} <span style={{ opacity: 0.55 }}>({a.sectionId})</span>
                 </span>
-                <button type="button" className="em-tap" onPointerDown={() => removeActivity(a.activityId)}>
+                <button type="button" className="em-tap" onPointerDown={() => askDeleteActivity(a)}>
                   Delete
                 </button>
               </li>
@@ -447,6 +468,52 @@ export default function AdminPanel() {
                 }}
               >
                 Load template
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {deleteTarget ? (
+        <div
+          className="em-modal-backdrop"
+          role="presentation"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) cancelDelete();
+          }}
+        >
+          <div
+            className="em-card em-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-activity-title"
+            style={{ width: "min(440px, 100%)" }}
+          >
+            <h2 id="delete-activity-title" style={{ marginTop: 0 }}>
+              Delete this activity?
+            </h2>
+            <p style={{ fontWeight: 700, fontSize: "1.15rem", marginTop: 0 }}>
+              “{deleteTarget.title}”
+            </p>
+            <p style={{ color: "var(--em-ink-soft)", fontWeight: 600 }}>
+              This removes it from Kid Mode. You can import it again later if you still have the JSON.
+            </p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
+              <button
+                type="button"
+                className="em-tap em-tap-danger"
+                disabled={deleting}
+                onPointerDown={confirmDelete}
+              >
+                {deleting ? "Deleting…" : "Yes, delete"}
+              </button>
+              <button
+                type="button"
+                className="em-tap em-tap-primary"
+                disabled={deleting}
+                onPointerDown={cancelDelete}
+              >
+                Keep it
               </button>
             </div>
           </div>

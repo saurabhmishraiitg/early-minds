@@ -17,7 +17,64 @@ const MEDIA_URL_KEYS = new Set([
   "imageUrl",
   "sourceUrl",
   "soundEffectUrl",
+  "videoUrl",
 ]);
+
+function isYouTubeUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host.includes("youtube.com") || host.includes("youtu.be");
+  } catch {
+    return false;
+  }
+}
+
+function youtubeWatchUrl(raw) {
+  try {
+    const u = new URL(raw);
+    if (u.hostname.includes("youtu.be")) {
+      const id = u.pathname.replace(/^\//, "").split("/")[0];
+      return id ? `https://www.youtube.com/watch?v=${id}` : null;
+    }
+    if (u.hostname.includes("youtube.com")) {
+      if (u.pathname.startsWith("/embed/")) {
+        const id = u.pathname.split("/")[2];
+        return id ? `https://www.youtube.com/watch?v=${id}` : null;
+      }
+      const id = u.searchParams.get("v");
+      return id ? `https://www.youtube.com/watch?v=${id}` : raw;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+/** Reject invented/removed YouTube IDs (common AI hallucination) via oEmbed. */
+async function validateYouTubeUrl(url) {
+  const watch = youtubeWatchUrl(url);
+  if (!watch) return null;
+  const oembed = new URL("https://www.youtube.com/oembed");
+  oembed.searchParams.set("url", watch);
+  oembed.searchParams.set("format", "json");
+  const res = await fetchWithRetry(oembed.toString(), { timeoutMs: 12000, maxAttempts: 2 });
+  if (!res.ok) {
+    throw new Error(`YouTube video not found or not embeddable (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  if (!data?.title) {
+    throw new Error("YouTube video not found (empty oEmbed)");
+  }
+  logger.info("Validated YouTube media", { url, title: String(data.title).slice(0, 80) });
+  // Prefer canonical embed URL
+  try {
+    const id = new URL(watch).searchParams.get("v");
+    if (id) return `https://www.youtube.com/embed/${id}`;
+  } catch {
+    // keep original
+  }
+  return url;
+}
 
 /** Per-import memo so the same frog.jpg is only downloaded once. */
 let importCache = null;
@@ -433,6 +490,22 @@ async function rewriteValue(key, value, parentKey, warnings, hint = "") {
   if (!cleaned) return null;
   if (cleaned.startsWith("/media/")) return cleaned;
   if (!/^https?:\/\//i.test(cleaned)) return cleaned;
+
+  // YouTube embeds stay as remote URLs (not downloaded into /media), but must exist.
+  if ((key === "videoUrl" || key === "sourceUrl") && isYouTubeUrl(cleaned)) {
+    try {
+      return await validateYouTubeUrl(cleaned);
+    } catch (err) {
+      const msg = `${key}: ${err.message}`;
+      warnings.push(msg);
+      logger.warn("YouTube media rejected — clearing broken URL", {
+        key,
+        url: cleaned,
+        error: err.message,
+      });
+      return null;
+    }
+  }
 
   const label = contextLabel(key, parentKey, hint);
   try {

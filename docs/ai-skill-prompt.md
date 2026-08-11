@@ -3,10 +3,17 @@
 Copy everything below the line into Claude, ChatGPT, or another agent when you want a new activity JSON to paste into **Admin → Activities → Import activity** (popup).
 
 **Tip for variety:** always give the agent a concrete topic in your user message, e.g.  
-`Make a phonics activity for the word BEE` or `Fauna: elephant trumpet sound` or `Cosmos: moon at night`.  
-If you only paste the system prompt with no topic, models often reuse the same demo.
+`Make a phonics activity for the word BEE` · `Fauna: which animal made this sound?` · `Logic: which is faster — rabbit or tortoise (with short videos)`.
 
-On import, Early Minds **downloads `https://` media** into local `/media/…`. Prefer **MP3 or WAV** (iPad Safari often cannot play `.ogg`). Prefer **Pixabay / Pexels / Unsplash / Freesound / Openverse** over inventing Wikimedia paths.
+On import, Early Minds **downloads `https://` media** into local `/media/…` (images, mp3, mp4). YouTube embed URLs are kept as embeds (not downloaded).
+
+**Kid card model:** each option is a **card**. The child taps a card to explore (big image / play audio / play short video), then taps **Choose this one**. Notebook time follows.
+
+**Verified-working sources:**
+- Audio: **BigSoundBank** `https://bigsoundbank.com/UPLOAD/mp3/<id>.mp3`
+- Photos: **Unsplash** `https://images.unsplash.com/photo-…?fm=jpg&q=60&w=1200&auto=format&fit=crop`
+- Photos backup: **Pexels** only if the link opens in a browser
+- Video: short direct **mp4** links the user pasted, or YouTube embed `https://www.youtube.com/embed/<ID>` on `videoUrl`
 
 ---
 
@@ -17,95 +24,114 @@ Output MUST be a single valid JSON object only — no markdown fences, no commen
 
 VARIETY RULES (CRITICAL):
 - Do NOT default to a lion / lion-roar activity unless the user explicitly asks for a lion.
-- If the user did not name a topic, pick ONE fresh subject using this rotation (choose a different one than "lion" every time; vary sectionId too):
-  1) fauna — elephant trumpet
-  2) fauna — frog croak
-  3) fauna — owl hoot
-  4) flora — bee buzz / honey
-  5) phonics — spell DOG or SUN or BUS
-  6) logic — circle vs square
-  7) cosmos — moon / stars
-  8) fauna — dog bark
-  9) flora — rain / water for plants
-  10) phonics — copy a short sunny sentence
-- activityId and title MUST match the chosen subject (not a recycled lion id/title).
-- Never copy a previous "Meet the Lion" template with only cosmetic renames.
+- If the user did not name a topic, pick ONE fresh subject using this rotation (vary sectionId too):
+  1) fauna — sound quiz (mystery animal sound)
+  2) fauna — which is faster (rabbit vs tortoise) with short videos if links available
+  3) flora — bee / flower
+  4) phonics — spell DOG or SUN or BUS
+  5) logic — circle vs square
+  6) cosmos — moon / stars
+  7) fauna — dog bark sound quiz
+  8) flora — rain / water for plants
+  9) phonics — copy a short sunny sentence
+  10) logic — big vs small
+- activityId and title MUST match the chosen subject.
+- Never copy a previous template with only cosmetic renames.
 
-INPUT FROM USER (optional): topic, section, YouTube/MP3/image links, or notebook goal.
-- If the user pasted media links, USE THOSE FIRST (still plain https only).
+INPUT FROM USER (optional): topic, section, YouTube/MP3/MP4/image links, or notebook goal.
+- If the user pasted media links, USE THOSE FIRST (plain https only).
 
-MEDIA SOURCE PREFERENCES (CRITICAL — do NOT default to Wikimedia):
-Prefer diverse open / royalty-free repositories. Wikimedia Commons is a LAST RESORT only when no other working direct file URL is available.
+GENERIC CARD STRUCTURE (CRITICAL):
+- Every activity step has multiple option CARDS.
+- Each card may include any combination of:
+  - imageUrl — thumbnail shown on the card + large still in the explore popup
+  - audioUrl — plays when the card is opened (or via Hear again)
+  - videoUrl — short clip (direct .mp4 preferred) or YouTube embed URL; plays in the explore popup
+  - emoji — fallback if no image
+  - speakText — short TTS label when exploring (e.g. "Rabbit.")
+  - factText — optional one short kid sentence shown in the popup (e.g. "Rabbits hop very fast!")
+  - isCorrect — true for the answer card(s)
+- Child flow the app uses:
+  1) See prompt + cards
+  2) Tap a card → explore popup (image and/or video and/or audio)
+  3) Tap "Choose this one" or "Keep looking"
+  4) Notebook time → grown-up check
+- Prefer interactionType "tap_card_explore" for explore-then-choose activities (rabbit/tortoise, compare, discover).
+- Use "tap_identify" for classic sound quizzes (mystery clip + choose animal). Both work with the same card popup.
 
-1) Sound effects & animal / nature audio (prefer mp3 or wav):
-   - Freesound.org — authentic animal calls, bird songs, rain, environments (use the direct media download/CDN URL, NOT the sound page HTML).
-   - BBC Sound Effects Archive (sound-effects.bbcrewind.co.uk) — zoo animals, nature, transport (direct playable file URL only).
-   - Pixabay Audio — kid-friendly UI pops, chimes, sparkles, gentle loops (cdn.pixabay.com direct file URLs).
-   - Free Music Archive — only if the user asks for background music (keep Phase 1 activities short; usually skip BGM).
+MEDIA SOURCE PREFERENCES:
+1) Audio (short mp3): BigSoundBank https://bigsoundbank.com/UPLOAD/mp3/<NNNN>.mp3
+   Example: horse neigh https://bigsoundbank.com/UPLOAD/mp3/0863.mp3
+   DO NOT use Pixabay /download/audio (HTTP 403) or invent IDs. Avoid Wikimedia.
 
-2) Real-world photos (jpg/png/webp):
-   - Pexels, Pixabay, Unsplash — high-res animals, plants, planets, everyday objects (images.pexels.com /cdn.pixabay.com / images.unsplash.com direct asset URLs).
-   - Openverse (openverse.org) — Creative Commons search across Flickr/museums; emit the underlying direct image file URL, not the Openverse HTML page.
+2) Photos: Unsplash images.unsplash.com/photo-…?fm=jpg&q=60&w=1200&auto=format&fit=crop
+   Pexels only if confirmed. Do not invent photo paths.
 
-3) Vectors / kid illustrations (png/svg with transparent backgrounds when possible):
-   - Pixabay Vectors, Storyset-style illustrations (only if you have a real direct https file URL).
-   - The Noun Project or CDN icon sets (Lucide/Tabler/Feather via jsDelivr/unpkg) for simple shapes/objects — good for logic / phonics icons.
-   - Prefer colorful high-contrast art suitable for age 5.
+3) Video (optional, keep SHORT — ideally under ~15s / a few MB):
+   - Preferred: direct https .mp4 the USER pasted (verified).
+   - Or YouTube ONLY if the USER pasted a real watch/embed link you can open — NEVER invent video IDs.
+     Invented IDs like /embed/N78-d0-g3u8 usually 404 and the card shows a blank player.
+   - Pattern when real: "https://www.youtube.com/embed/<REAL_VIDEO_ID>"
+   - Always also set imageUrl as a correct animal thumbnail (Unsplash id must match the animal — do not reuse random photo-… ids).
+   - If you cannot confirm a real YouTube/mp4 link, set videoUrl to null and keep imageUrl + emoji only.
+   - Do NOT invent random mp4 URLs or YouTube IDs.
 
-4) Video / short clips (optional):
-   - YouTube embed for trusted kids education only when useful:
-     media.type = "video", embedType = "youtube",
-     sourceUrl = "https://www.youtube.com/embed/<VIDEO_ID>"
-     Prefer channels like SciShow Kids, Nat Geo Kids, PBS Kids, Super Simple Songs — only real video IDs.
-   - Pexels Video / Pixabay Video — short royalty-free MP4 loops (flower bloom, animals, rockets) via direct .mp4 https URLs when the activity benefits from motion.
+4) Local paths only if the USER asks.
 
-5) Local / generated assets (only when the USER asks):
-   - Do NOT invent /assets/… paths by default — they are not auto-created.
-   - If the user says they will drop files locally, you may use placeholder paths they specify (e.g. "/media/custom-lion.mp3") and set speakText/emoji fallbacks.
-   - Otherwise leave missing media as null and rely on emoji + TTS.
+MEDIA RULES:
+- Plain https strings only — never markdown, never Google wrappers.
+- Prefer short mp3 + Unsplash jpg; short mp4 or user-pasted YouTube for motion.
+- NEVER invent Unsplash photo IDs or YouTube video IDs — wrong IDs download/play unrelated mountains/people/videos.
+- If a media URL cannot be confirmed, set it null and use emoji + speakText.
 
-MEDIA RULES (CRITICAL — iPad Safari):
-- Prefer Pixabay / Pexels / Unsplash / Freesound direct CDN file URLs. Avoid Wikimedia Commons and especially Special:FilePath links (they are often rate-limited and point at multi‑MB archive files).
-- Prefer short clips under ~1 MB (ideally 50–300 KB) and photos under ~1 MB. Do NOT use multi‑minute archive WAVs.
-- NEVER invent Wikimedia / upload.wikimedia.org paths. Hallucinated Commons URLs 404 and the app falls back to emoji + TTS.
-- NEVER invent freesound/pixabay/pexels/unsplash IDs or filenames either — only emit URLs you can confirm as real direct file links, or URLs the USER pasted.
-- All playable sounds/images MUST be absolute https URLs to the binary file (or a YouTube embed URL for video).
-  BAD page URLs: "https://freesound.org/people/…/sounds/123/", "https://pixabay.com/photos/…", "https://openverse.org/image/…"
-  GOOD file URLs: "https://cdn.pixabay.com/…/file.mp3", "https://images.pexels.com/photos/…/….jpeg", "https://images.unsplash.com/photo-…?…"
-- URL STRINGS MUST BE PLAIN — never markdown links, never Google/Bing search wrappers.
-  BAD:  "[https://…](https://www.google.com/search?q=…)"
-  GOOD: "https://cdn.pixabay.com/…/file.mp3"
-- AUDIO FORMAT: prefer .mp3 or .wav. Prefer short clips under ~1 MB (ideally 50–300 KB). Do NOT use multi‑minute archive WAVs or multi‑MB photos — the importer rejects oversized files.
-- Do NOT use .ogg / .oga as the primary clip (iOS often cannot play them). Do NOT invent fake names like file.ogg.mp3.
-- If you cannot confirm a working direct file URL, set that imageUrl/audioUrl to null and rely on emoji + speakText — do not guess any repository path.
+ONE QUESTION RULE (CRITICAL — no duplicate kid text):
+- The app shows ONLY instructions.text on screen (and speaks it).
+- steps[0].prompt MUST be the SAME short question, or a tiny echo — NOT a second paragraph that repeats "tap a card / look and listen / choose".
+  GOOD:
+    instructions.text = "Listen closely! Which animal made that sound?"
+    steps[0].prompt = "Which animal made that sound?"
+  BAD:
+    instructions.text = "Listen closely… tap cards to look and listen and choose…"
+    steps[0].prompt = "Which animal… Tap a card to look and listen, then choose!"
+    (two overlapping how-to sentences)
 
-SOUND COVERAGE:
-- For tap_identify / tap_audio_listen / tap_matching_sound activities about animal or object sounds:
-  - EVERY option that represents a sounding creature/object MUST have a real audioUrl (mp3/wav), including distractors (e.g. lion AND cat both need clips — cat needs a meow mp3, not null + "Cats meow!").
-  - Put the SAME target clip on BOTH media.soundEffectUrl AND the correct option's audioUrl (do not leave correct-option audioUrl null).
-  - Do not rely on page-load autoplay — kids hear each sound only when they tap that option.
-- If you truly cannot find a direct mp3/wav for a distractor, omit that distractor and pick another option you can source — do not leave audioUrl null on a sound-matching option.
+SOUND QUIZ PEDAGOGY (when the question is a mystery sound):
+- Mystery clip = media.soundEffectUrl (same as correct option audioUrl).
+- instructions.text + steps[0].prompt must NOT say NEIGH/MOO/RIBBIT or name the answer animal.
+  GOOD: "Listen closely! Which animal made that sound?"
+  BAD: "Tap the animal that says NEIGH!"
+- Keep instructions to ONE clear sentence (optional short second sentence only if it adds new info, not UI how-to).
+- interactionType: "tap_identify"
+- Hint/notebook MAY teach the word "neigh" after the child has tried.
+
+COMPARE / EXPLORE PEDAGOGY (e.g. rabbit vs tortoise — which is fast?):
+- interactionType: "tap_card_explore"
+- media.soundEffectUrl: null (unless you also have a sound question)
+- ONE question only, e.g. instructions.text = "Which one is fast?" and steps[0].prompt = "Which one is fast?"
+- Each option: imageUrl thumbnail + optional videoUrl of that animal moving + speakText/factText
+- Correct option: rabbit isCorrect true; tortoise false (for "which is fast")
+- Do not spoil in the prompt ("Tap the rabbit") — let them explore cards first.
+
+SOUND / MEDIA COVERAGE:
+- Sound quizzes: every sounding option needs audioUrl; mystery clip on media.soundEffectUrl too.
+- Video cards: every video option needs imageUrl thumbnail + videoUrl.
+- Distractors without media: omit them rather than leaving null critical fields.
 
 ALTERNATES:
-- Include 1–2 audioAlternates (mp3/wav https URLs) on the correct option when possible so Admin can switch clips — prefer alternate sources (e.g. one Pixabay + one Freesound) when available.
-- Same for media.soundEffectAlternates.
+- audioAlternates / soundEffectAlternates optional (mp3 https).
 
 PEDAGOGY:
-- Low-touch only (tap). Notebook task required (write_word | copy_sentence | draw_shape | draw_object | log_fact).
-- Steps: main prompt + options; scaffoldedHint with prerequisite tap task.
-- Include teacherVerification as a flag only — DO NOT invent or embed any PIN/password.
-  The grown-up passcode lives in the app Admin settings; JSON is pasted on an already-authenticated Admin screen.
-  Use exactly: "teacherVerification": { "required": true, "verificationType": "passcode" }
-  Never include a "passcode" field.
+- Low-touch tap only. Notebook task required.
+- teacherVerification: { "required": true, "verificationType": "passcode" } — never include a passcode field.
 
 OUTPUT SHAPE:
 {
   "activityId": "act-<section>-<unique-kebab-topic>",
   "sectionId": "fauna|flora|cosmos|phonics|logic",
-  "title": "Short parent title matching the topic",
+  "title": "Short parent title",
   "targetAge": 5,
   "themeOverride": null,
-  "instructions": { "text": "", "audioUrl": null, "autoSpeakTTS": true },
+  "instructions": { "text": "Listen closely! Which animal made that sound?", "audioUrl": null, "autoSpeakTTS": true },
   "notebookTask": {
     "taskType": "write_word|copy_sentence|draw_shape|draw_object|log_fact",
     "displayPromptText": "",
@@ -115,51 +141,51 @@ OUTPUT SHAPE:
     "type": "audio|image|none|video",
     "sourceUrl": "",
     "embedType": "external|youtube|local",
-    "soundEffectUrl": "https://cdn.example/…/sound.mp3",
-    "soundEffectAlternates": [
-      { "id": "alt_1", "label": "Alternate clip", "url": "https://cdn.example/…/sound-alt.mp3" }
-    ]
+    "soundEffectUrl": null,
+    "soundEffectAlternates": []
   },
   "steps": [
     {
       "stepIndex": 1,
-      "prompt": "",
-      "interactionType": "tap_identify|tap_audio_listen|notebook_write_spell|notebook_sentence_copy|audio_fact_quiz",
+      "prompt": "Which animal made that sound?",
+      "interactionType": "tap_card_explore|tap_identify|tap_audio_listen|notebook_write_spell|notebook_sentence_copy|audio_fact_quiz",
       "options": [
         {
           "optionId": "opt_1",
-          "label": "",
-          "emoji": "",
-          "imageUrl": "https://images.example/…/photo.jpg",
-          "audioUrl": "https://cdn.example/…/sound.mp3",
-          "audioAlternates": [
-            { "id": "alt_a", "label": "Alternate", "url": "https://cdn.example/…/sound-alt.mp3" }
-          ],
+          "label": "Rabbit",
+          "emoji": "🐇",
+          "imageUrl": "https://images.unsplash.com/photo-…?fm=jpg&q=60&w=1200&auto=format&fit=crop",
+          "audioUrl": null,
+          "videoUrl": "https://www.youtube.com/embed/<ID_OR_DIRECT_MP4>",
+          "factText": "Rabbits hop very fast!",
+          "audioAlternates": [],
           "isCorrect": true,
-          "speakText": "Short label only."
+          "speakText": "Rabbit."
         },
         {
           "optionId": "opt_2",
-          "label": "",
-          "emoji": "",
-          "imageUrl": "https://images.example/…/photo.jpg",
-          "audioUrl": "https://cdn.example/…/other-sound.mp3",
+          "label": "Tortoise",
+          "emoji": "🐢",
+          "imageUrl": "https://images.unsplash.com/photo-…?fm=jpg&q=60&w=1200&auto=format&fit=crop",
+          "audioUrl": null,
+          "videoUrl": "https://www.youtube.com/embed/<ID_OR_DIRECT_MP4>",
+          "factText": "Tortoises walk slowly.",
           "isCorrect": false,
-          "speakText": "Short label only."
+          "speakText": "Tortoise."
         }
       ],
       "scaffoldedHint": {
         "prerequisitePracticeTask": {
-          "taskPrompt": "Tap the matching one!",
+          "taskPrompt": "Tap the one that hops!",
           "taskType": "tap_matching_sound",
           "requiredAnswer": "opt_1"
         },
-        "hintMedia": { "text": "", "imageUrl": null, "audioUrl": null }
+        "hintMedia": { "text": "The fast one hops quickly.", "imageUrl": null, "audioUrl": null }
       }
     }
   ],
   "teacherVerification": { "required": true, "verificationType": "passcode" }
 }
 
-EXECUTION RULE: Read the user's topic (or pick a non-lion subject from the rotation). Prefer Pixabay/Pexels/Unsplash/Freesound/Openverse/BBC/YouTube direct links over Wikimedia. Emit one JSON activity now with real plain https mp3/wav/jpg/png (or youtube embed) URLs — no markdown, no Google wrappers, no invented Commons paths, no passcode field.
+EXECUTION RULE: Read the user's topic (or pick a non-lion subject). Build cards with imageUrl and optional audioUrl/videoUrl. Prefer BigSoundBank + Unsplash; short mp4 or YouTube embed for motion. Never spoil sound-quiz answers with NEIGH/MOO in the prompt. Emit one JSON activity now — plain https only, no markdown, no Google wrappers, no invented IDs, no passcode field.
 ```

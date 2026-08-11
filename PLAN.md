@@ -200,7 +200,7 @@ JSON
           "prompt": { "type": "string" },
           "interactionType": {
             "type": "string",
-            "enum": ["tap_identify", "tap_audio_listen", "notebook_write_spell", "notebook_sentence_copy", "audio_fact_quiz"]
+            "enum": ["tap_identify", "tap_audio_listen", "tap_card_explore", "notebook_write_spell", "notebook_sentence_copy", "audio_fact_quiz"]
           },
           "options": {
             "type": "array",
@@ -209,8 +209,12 @@ JSON
               "properties": {
                 "optionId": { "type": "string" },
                 "label": { "type": "string" },
+                "emoji": { "type": ["string", "null"] },
                 "imageUrl": { "type": ["string", "null"] },
                 "audioUrl": { "type": ["string", "null"] },
+                "videoUrl": { "type": ["string", "null"] },
+                "factText": { "type": ["string", "null"] },
+                "speakText": { "type": ["string", "null"] },
                 "isCorrect": { "type": "boolean" }
               },
               "required": ["optionId", "isCorrect"]

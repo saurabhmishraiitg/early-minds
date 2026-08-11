@@ -57,15 +57,40 @@ if (typeof window !== "undefined" && window.speechSynthesis) {
   window.speechSynthesis.addEventListener("voiceschanged", cacheVoices);
 }
 
+/** Stop any in-flight speech synthesis (e.g. Strict Mode effect cleanup). */
+export function stopSpeech() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+/** Speak text. Resolves when utterance ends (or immediately if speech unavailable). */
 export function speak(text, { pitch = 1.12, rate } = {}) {
-  if (!text || !window.speechSynthesis) return;
+  if (!text || !window.speechSynthesis) return Promise.resolve();
   ensureAudio();
-  window.speechSynthesis.cancel();
+  stopSpeech();
   const utter = new SpeechSynthesisUtterance(text);
   utter.pitch = pitch;
   utter.rate = rate ?? configuredRate;
   if (preferredVoice) utter.voice = preferredVoice;
-  window.speechSynthesis.speak(utter);
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    utter.onend = done;
+    utter.onerror = done;
+    window.speechSynthesis.speak(utter);
+    // Safari sometimes skips onend — safety timeout from estimated duration.
+    const approxMs = Math.min(20000, Math.max(2500, String(text).length * 80));
+    window.setTimeout(done, approxMs);
+  });
+}
+
+/** Speak first, then run fn (e.g. play mystery sound after the full question). */
+export async function speakThen(text, fn) {
+  await speak(text);
+  if (typeof fn === "function") await fn();
 }
 
 export function stopMedia() {
@@ -90,7 +115,7 @@ export function playMediaUrl(url) {
   }
   ensureAudio();
   stopMedia();
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  stopSpeech();
   try {
     const audio = new Audio(trimmed);
     audio.preload = "auto";

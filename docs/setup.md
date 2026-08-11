@@ -29,6 +29,8 @@ em_start
 
 Vite allows `minds.local` via `server.allowedHosts` in `client/vite.config.js`. If you see “Blocked request. This host…”, restart after pulling that config (`em_stop` then `em_start`).
 
+Deps live under `target/server/node_modules` and `target/client/node_modules` (symlinked from each package). If logs show `Cannot find module 'body-parser'` from `target/node_modules/server/express`, that is the old broken layout — run `em_stop`, then `em_start` (updated `run.sh` migrates automatically).
+
 In **dev**, do not browse `http://127.0.0.1:3100` for the UI — that port is the API only. Use https://minds.local or http://127.0.0.1:5174.
 
 In **prod** (`RUN_MODE=prod` / `em_start_prod`), Express serves the built client on **3100**. Update Caddy to proxy `minds.local` → `3100` if you use prod mode often (dev workspace Caddyfile targets Vite `5174`).

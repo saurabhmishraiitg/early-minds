@@ -40,11 +40,22 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ detail: err.message || "Internal server error" });
 });
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   logger.success(`Early Minds API listening on http://${HOST}:${PORT}`, {
     dataDir: DATA_DIR,
   });
   if (process.env.LOG_CONSOLE === "1") {
     console.log(`Early Minds API → http://${HOST}:${PORT}`);
   }
+});
+
+server.on("error", (err) => {
+  if (err?.code === "EADDRINUSE") {
+    logger.error(`Port ${HOST}:${PORT} already in use — run em_stop, then em_start`, {
+      code: err.code,
+    });
+    process.exit(1);
+  }
+  logger.error("Server listen failed", { message: err.message, code: err.code });
+  process.exit(1);
 });

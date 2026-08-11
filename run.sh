@@ -121,23 +121,41 @@ stop_port_listeners "$API_PORT" "API server"
 stop_port_listeners "$UI_PORT" "Vite UI"
 
 link_modules() {
+  # Put package deps at target/<name>/node_modules so Node's realpath-based
+  # resolution still sees a parent directory literally named "node_modules".
+  # (A flat target/node_modules/server/{express,body-parser} layout breaks Express.)
   local pkg_dir="$1"
   local name="$2"
-  mkdir -p "$TARGET_DIR/node_modules/$name"
+  local dest="$TARGET_DIR/$name/node_modules"
+  mkdir -p "$dest"
   (
     cd "$pkg_dir"
+    if [ -L "node_modules" ]; then
+      local current
+      current="$(readlink node_modules)"
+      if [ "$current" != "$dest" ] && [ "$current" != "../target/$name/node_modules" ]; then
+        rm -f node_modules
+      fi
+    fi
     if [ ! -L "node_modules" ]; then
       if [ -d "node_modules" ]; then
-        mv node_modules/* "$TARGET_DIR/node_modules/$name/" 2>/dev/null || true
+        mv node_modules/* "$dest/" 2>/dev/null || true
         rm -rf node_modules
       fi
-      ln -sfn "$TARGET_DIR/node_modules/$name" "node_modules"
+      ln -sfn "$dest" "node_modules"
     fi
   )
 }
 
-# Root + packages keep deps under target/
+# Root deps under target/node_modules (directory is literally named node_modules).
+if [ -L "node_modules" ]; then
+  current_root="$(readlink node_modules || true)"
+  if [ "$current_root" != "$TARGET_DIR/node_modules" ] && [ "$current_root" != "target/node_modules" ]; then
+    rm -f node_modules
+  fi
+fi
 if [ ! -L "node_modules" ]; then
+  mkdir -p "$TARGET_DIR/node_modules"
   if [ -d "node_modules" ]; then
     mv node_modules/* "$TARGET_DIR/node_modules/" 2>/dev/null || true
     rm -rf node_modules
@@ -146,6 +164,22 @@ if [ ! -L "node_modules" ]; then
 fi
 link_modules "$PROJECT_DIR/server" "server"
 link_modules "$PROJECT_DIR/client" "client"
+
+# Migrate legacy broken layout: target/node_modules/server/{express,...}
+if [ -d "$TARGET_DIR/node_modules/server/express" ] && [ ! -d "$TARGET_DIR/server/node_modules/express" ]; then
+  echo "🧹 Migrating server deps out of legacy target/node_modules/server/…"
+  mkdir -p "$TARGET_DIR/server/node_modules"
+  mv "$TARGET_DIR/node_modules/server"/* "$TARGET_DIR/server/node_modules/" 2>/dev/null || true
+  rm -rf "$TARGET_DIR/node_modules/server"
+  ln -sfn "$TARGET_DIR/server/node_modules" "$PROJECT_DIR/server/node_modules"
+fi
+if [ -d "$TARGET_DIR/node_modules/client/vite" ] && [ ! -d "$TARGET_DIR/client/node_modules/vite" ]; then
+  echo "🧹 Migrating client deps out of legacy target/node_modules/client/…"
+  mkdir -p "$TARGET_DIR/client/node_modules"
+  mv "$TARGET_DIR/node_modules/client"/* "$TARGET_DIR/client/node_modules/" 2>/dev/null || true
+  rm -rf "$TARGET_DIR/node_modules/client"
+  ln -sfn "$TARGET_DIR/client/node_modules" "$PROJECT_DIR/client/node_modules"
+fi
 
 echo "📦 Installing dependencies..."
 log_startup "npm install (root + server + client)"
