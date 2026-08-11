@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../lib/api.js";
-import { playFanfare, playPop, playSuccess, speak, unlockAudio } from "../lib/audio.js";
+import {
+  playFanfare,
+  playMediaUrl,
+  playOptionSound,
+  playPop,
+  playSuccess,
+  speak,
+  unlockAudio,
+} from "../lib/audio.js";
+import { sanitizeMediaUrl } from "../lib/urlSanitize.js";
 import PinGate from "./PinGate.jsx";
 
 const PHASE = {
@@ -12,6 +21,24 @@ const PHASE = {
   VERIFY: "verify",
   CELEBRATE: "celebrate",
 };
+
+function OptionVisual({ option, fallbackImageUrl }) {
+  const [failed, setFailed] = useState(false);
+  const src = sanitizeMediaUrl(option.imageUrl) || sanitizeMediaUrl(fallbackImageUrl);
+  const usable = Boolean(src) && !failed;
+
+  if (usable) {
+    return (
+      <img
+        src={src}
+        alt=""
+        onError={() => setFailed(true)}
+        style={{ width: 72, height: 72, objectFit: "contain", borderRadius: 12 }}
+      />
+    );
+  }
+  return <span className="emoji">{option.emoji || "✨"}</span>;
+}
 
 export default function ActivityPlayer() {
   const { activityId } = useParams();
@@ -30,11 +57,19 @@ export default function ActivityPlayer() {
         if (data?.instructions?.autoSpeakTTS !== false) {
           speak(data.instructions?.text || data.title);
         }
+        // Do NOT auto-play media.soundEffectUrl here — for sound quizzes that is the
+        // answer clip and must play on the correct option tap, not on page entry.
+        const introClip = data?.instructions?.audioUrl;
+        if (introClip) playMediaUrl(introClip);
       })
       .catch((err) => setError(err.message));
   }, [activityId]);
 
   const step = useMemo(() => activity?.steps?.[0], [activity]);
+  const correctOptionId = useMemo(
+    () => step?.options?.find((o) => o.isCorrect)?.optionId,
+    [step],
+  );
 
   if (error) {
     return (
@@ -55,11 +90,32 @@ export default function ActivityPlayer() {
     );
   }
 
+  function fallbackClipForOption(option) {
+    // Agents often put the target animal sound on media.soundEffectUrl only.
+    if (option?.audioUrl) return null;
+    if (option?.isCorrect || option?.optionId === correctOptionId) {
+      return activity.media?.soundEffectUrl || null;
+    }
+    return null;
+  }
+
+  function fallbackImageForOption(option) {
+    if (option?.imageUrl) return null;
+    if (option?.isCorrect || option?.optionId === correctOptionId) {
+      const src = activity.media?.sourceUrl;
+      // sourceUrl may be youtube/audio — only use image-like paths
+      if (src && /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(src)) return src;
+      if (src && src.startsWith("/media/") && !/\.(mp3|wav|ogg|oga|m4a|mp4)(\?|$)/i.test(src)) {
+        return src;
+      }
+    }
+    return null;
+  }
+
   function onOptionTap(option) {
     playPop();
     setSelected(option.optionId);
-    const line = option.speakText || option.label;
-    if (line) speak(line);
+    void playOptionSound(option, { fallbackClip: fallbackClipForOption(option) });
 
     if (phase === PHASE.HINT_PRACTICE) {
       const needed = step.scaffoldedHint?.prerequisitePracticeTask?.requiredAnswer;
@@ -67,7 +123,9 @@ export default function ActivityPlayer() {
         playSuccess();
         setFeedback("You unlocked a hint!");
         setPhase(PHASE.HINT_REVEAL);
-        speak(step.scaffoldedHint?.hintMedia?.text || "Here is a hint!");
+        const hintAudio = step.scaffoldedHint?.hintMedia?.audioUrl;
+        if (hintAudio) playMediaUrl(hintAudio);
+        else speak(step.scaffoldedHint?.hintMedia?.text || "Here is a hint!");
       } else {
         setFeedback("Try another one!");
         speak("Try another one!");
@@ -114,6 +172,9 @@ export default function ActivityPlayer() {
           className="em-tap"
           onPointerDown={() => {
             playPop();
+            // Replay instructions only — do not play the answer soundEffect here.
+            const clip = activity.instructions?.audioUrl;
+            if (clip) playMediaUrl(clip);
             speak(activity.instructions?.text || activity.title);
           }}
         >
@@ -132,7 +193,7 @@ export default function ActivityPlayer() {
                 className={`em-tap em-option ${selected === opt.optionId ? "em-tap-primary" : ""}`}
                 onPointerDown={() => onOptionTap(opt)}
               >
-                <span className="emoji">{opt.emoji || "✨"}</span>
+                <OptionVisual option={opt} fallbackImageUrl={fallbackImageForOption(opt)} />
                 <span>{opt.label}</span>
               </button>
             ))}
@@ -147,7 +208,10 @@ export default function ActivityPlayer() {
                   playPop();
                   setFeedback("");
                   setPhase(PHASE.HINT_PRACTICE);
-                  speak(step.scaffoldedHint?.prerequisitePracticeTask?.taskPrompt || "Practice for a hint!");
+                  speak(
+                    step.scaffoldedHint?.prerequisitePracticeTask?.taskPrompt ||
+                      "Practice for a hint!",
+                  );
                 }}
               >
                 💡 Need a hint?
@@ -181,7 +245,7 @@ export default function ActivityPlayer() {
                 className="em-tap em-option"
                 onPointerDown={() => onOptionTap(opt)}
               >
-                <span className="emoji">{opt.emoji || "✨"}</span>
+                <OptionVisual option={opt} fallbackImageUrl={fallbackImageForOption(opt)} />
                 <span>{opt.label}</span>
               </button>
             ))}
@@ -245,7 +309,10 @@ export default function ActivityPlayer() {
       ) : null}
 
       {phase === PHASE.CELEBRATE ? (
-        <div className="em-card em-animate-in" style={{ textAlign: "center", position: "relative", overflow: "hidden" }}>
+        <div
+          className="em-card em-animate-in"
+          style={{ textAlign: "center", position: "relative", overflow: "hidden" }}
+        >
           {[...Array(12)].map((_, i) => (
             <span
               key={i}

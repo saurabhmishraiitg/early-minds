@@ -1,7 +1,29 @@
+import { sanitizeMediaUrl } from "./urlSanitize.js";
+
 let unlocked = false;
 let audioCtx = null;
-let voicesReady = false;
 let preferredVoice = null;
+let configuredRate = 0.7;
+let currentHtmlAudio = null;
+
+export const SPEECH_RATE_PRESETS = {
+  slow: 0.65,
+  medium: 0.8,
+  fast: 0.95,
+};
+
+export function speechRateFromPreset(preset) {
+  return SPEECH_RATE_PRESETS[preset] ?? SPEECH_RATE_PRESETS.slow;
+}
+
+export function setSpeechRatePreset(preset) {
+  configuredRate = speechRateFromPreset(preset);
+  return configuredRate;
+}
+
+export function getSpeechRate() {
+  return configuredRate;
+}
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -18,14 +40,12 @@ function ensureAudio() {
 
 export function unlockAudio() {
   ensureAudio();
-  // Soft tick unlocks iOS playback pipeline.
   playTone(880, 0.04, "triangle", 0.01);
 }
 
 function cacheVoices() {
   const voices = window.speechSynthesis?.getVoices?.() || [];
   if (!voices.length) return;
-  voicesReady = true;
   preferredVoice =
     voices.find((v) => /en[-_]?US|en[-_]?GB/i.test(v.lang) && /female|samantha|karen|moira|google/i.test(v.name)) ||
     voices.find((v) => /^en/i.test(v.lang)) ||
@@ -37,15 +57,70 @@ if (typeof window !== "undefined" && window.speechSynthesis) {
   window.speechSynthesis.addEventListener("voiceschanged", cacheVoices);
 }
 
-export function speak(text, { pitch = 1.15, rate = 0.92 } = {}) {
+export function speak(text, { pitch = 1.12, rate } = {}) {
   if (!text || !window.speechSynthesis) return;
   ensureAudio();
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.pitch = pitch;
-  utter.rate = rate;
+  utter.rate = rate ?? configuredRate;
   if (preferredVoice) utter.voice = preferredVoice;
   window.speechSynthesis.speak(utter);
+}
+
+export function stopMedia() {
+  if (currentHtmlAudio) {
+    try {
+      currentHtmlAudio.pause();
+      currentHtmlAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    currentHtmlAudio = null;
+  }
+}
+
+/** Play a clip URL. Resolves true if playback actually started; false on failure. */
+export function playMediaUrl(url) {
+  const trimmed = sanitizeMediaUrl(url);
+  if (!trimmed) return Promise.resolve(false);
+  // iOS Safari typically cannot decode Ogg — fail fast so callers can TTS-fallback.
+  if (/\.(ogg|oga)(\?|#|$)/i.test(trimmed) || /\.ogg\.mp3(\?|#|$)/i.test(trimmed)) {
+    return Promise.resolve(false);
+  }
+  ensureAudio();
+  stopMedia();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  try {
+    const audio = new Audio(trimmed);
+    audio.preload = "auto";
+    currentHtmlAudio = audio;
+    const playPromise = audio.play();
+    if (playPromise?.then) {
+      return playPromise.then(() => true).catch(() => false);
+    }
+    return Promise.resolve(true);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * Prefer real audio clip when present; otherwise speak TTS line.
+ * Returns Promise<"media" | "tts" | "none">.
+ */
+export async function playOptionSound(option, { fallbackClip = null } = {}) {
+  const clip = option?.audioUrl || option?.soundEffectUrl || fallbackClip;
+  if (clip) {
+    const ok = await playMediaUrl(clip);
+    if (ok) return "media";
+  }
+  const line = option?.speakText || option?.label;
+  if (line) {
+    speak(line);
+    return "tts";
+  }
+  return "none";
 }
 
 export function playTone(freq = 660, duration = 0.12, type = "sine", gain = 0.08) {

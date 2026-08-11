@@ -2,14 +2,22 @@ import { Router } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { db, getSetting, setSetting } from "../db.js";
 import { logger } from "../logger.js";
+import { importActivityRemoteMedia, syncTargetMediaOntoCorrectOption } from "../mediaImport.js";
+import { applySoundChoice, listSoundSlots } from "../soundSlots.js";
 
 const router = Router();
 
 function parseActivity(row) {
   if (!row) return null;
   const payload = JSON.parse(row.payload);
-  return {
+  const synced = syncTargetMediaOntoCorrectOption({
     ...payload,
+    activityId: row.id,
+    sectionId: row.section_id,
+    title: row.title,
+  });
+  return {
+    ...synced,
     activityId: row.id,
     sectionId: row.section_id,
     title: row.title,
@@ -59,6 +67,7 @@ router.get("/settings", (_req, res) => {
       theme: getSetting("theme", "unicorn"),
       preferredViewport: getSetting("preferredViewport", "ipad-landscape"),
       appName: getSetting("appName", "Early Minds"),
+      speechRate: getSetting("speechRate", "slow"),
       // PINs are checked server-side; never expose raw admin pin in kid mode clients —
       // admin UI still needs to know default for local-only use; we expose presence only.
       hasAdminPin: Boolean(getSetting("adminPin")),
@@ -68,10 +77,13 @@ router.get("/settings", (_req, res) => {
 });
 
 router.put("/settings", (req, res) => {
-  const allowed = ["theme", "adminPin", "teacherPin", "preferredViewport", "appName"];
+  const allowed = ["theme", "adminPin", "teacherPin", "preferredViewport", "appName", "speechRate"];
   const updates = {};
   for (const key of allowed) {
     if (req.body[key] != null) {
+      if (key === "speechRate" && !["slow", "medium", "fast"].includes(String(req.body[key]))) {
+        return res.status(400).json({ detail: "speechRate must be slow, medium, or fast" });
+      }
       setSetting(key, req.body[key]);
       updates[key] = key.toLowerCase().includes("pin") ? "***" : req.body[key];
     }
@@ -175,14 +187,81 @@ router.get("/activities/:id", (req, res) => {
   res.json({ status: "success", data: parseActivity(row) });
 });
 
-router.post("/activities", (req, res) => {
-  const body = { ...req.body };
+router.get("/activities/:id/sounds", (req, res) => {
+  const row = db.prepare("SELECT * FROM activities WHERE id = ?").get(req.params.id);
+  if (!row) return res.status(404).json({ detail: "Activity not found" });
+  const activity = parseActivity(row);
+  res.json({
+    status: "success",
+    data: {
+      activityId: activity.activityId,
+      title: activity.title,
+      slots: listSoundSlots(activity),
+    },
+  });
+});
+
+router.post("/activities/:id/sounds", async (req, res) => {
+  const row = db.prepare("SELECT * FROM activities WHERE id = ?").get(req.params.id);
+  if (!row) return res.status(404).json({ detail: "Activity not found" });
+
+  const { slot, url, keepCurrentAsAlternate = true, alternateLabel } = req.body || {};
+  if (!slot || !url) {
+    return res.status(400).json({ detail: "slot and url are required" });
+  }
+
+  try {
+    const current = parseActivity(row);
+    const updated = await applySoundChoice(current, {
+      slot,
+      url,
+      keepCurrentAsAlternate,
+      alternateLabel,
+    });
+
+    db.prepare(
+      `UPDATE activities
+       SET section_id = ?, title = ?, payload = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+    ).run(updated.sectionId, updated.title, JSON.stringify(updated), req.params.id);
+
+    logger.success("Activity sound updated", {
+      id: req.params.id,
+      slot: slot.kind,
+      optionId: slot.optionId,
+    });
+
+    res.json({
+      status: "success",
+      data: {
+        activity: updated,
+        slots: listSoundSlots(updated),
+      },
+    });
+  } catch (err) {
+    logger.error("Sound update failed", { error: err.message });
+    res.status(400).json({ detail: err.message });
+  }
+});
+
+router.post("/activities", async (req, res) => {
+  let body = { ...req.body };
   if (!body.activityId) body.activityId = uuidv4();
   const error = validateActivityPayload(body);
   if (error) return res.status(400).json({ detail: error });
 
   const section = db.prepare("SELECT id FROM sections WHERE id = ?").get(body.sectionId);
   if (!section) return res.status(400).json({ detail: `Unknown sectionId: ${body.sectionId}` });
+
+  let warnings = [];
+  try {
+    const imported = await importActivityRemoteMedia(body);
+    body = imported.activity;
+    warnings = imported.warnings || [];
+  } catch (err) {
+    logger.warn("Media import walk failed", { error: err.message });
+    warnings.push(err.message);
+  }
 
   const maxOrder = db
     .prepare("SELECT COALESCE(MAX(sort_order), 0) AS m FROM activities WHERE section_id = ?")
@@ -196,17 +275,27 @@ router.post("/activities", (req, res) => {
   } catch (err) {
     return res.status(400).json({ detail: err.message });
   }
-  logger.success("Activity created", { id: body.activityId, title: body.title });
-  res.status(201).json({ status: "success", data: body });
+  logger.success("Activity created", { id: body.activityId, title: body.title, warnings: warnings.length });
+  res.status(201).json({ status: "success", data: { activity: body, warnings } });
 });
 
-router.put("/activities/:id", (req, res) => {
+router.put("/activities/:id", async (req, res) => {
   const existing = db.prepare("SELECT * FROM activities WHERE id = ?").get(req.params.id);
   if (!existing) return res.status(404).json({ detail: "Activity not found" });
 
-  const body = { ...JSON.parse(existing.payload), ...req.body, activityId: req.params.id };
+  let body = { ...JSON.parse(existing.payload), ...req.body, activityId: req.params.id };
   const error = validateActivityPayload(body);
   if (error) return res.status(400).json({ detail: error });
+
+  let warnings = [];
+  try {
+    const imported = await importActivityRemoteMedia(body);
+    body = imported.activity;
+    warnings = imported.warnings || [];
+  } catch (err) {
+    logger.warn("Media import walk failed", { error: err.message });
+    warnings.push(err.message);
+  }
 
   db.prepare(
     `UPDATE activities
@@ -214,8 +303,8 @@ router.put("/activities/:id", (req, res) => {
      WHERE id = ?`,
   ).run(body.sectionId, body.title, JSON.stringify(body), req.params.id);
 
-  logger.info("Activity updated", { id: req.params.id });
-  res.json({ status: "success", data: body });
+  logger.info("Activity updated", { id: req.params.id, warnings: warnings.length });
+  res.json({ status: "success", data: { activity: body, warnings } });
 });
 
 router.delete("/activities/:id", (req, res) => {

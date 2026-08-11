@@ -28,7 +28,7 @@ Shell helpers (after sourcing `~/.zshrc`): `em_start` · `em_stop` · `em_status
 | Mode | How | What |
 |------|-----|------|
 | **Kid Mode** | Home → unicorn button | Sections → activities → listen/tap → notebook task → hint practice → teacher PIN → celebration |
-| **Admin Mode** | Home → tools button → PIN `1234` | Theme (Unicorn / Frozen), viewport preference, sections, paste activity JSON |
+| **Admin Mode** | Home → tools button → PIN `1234` | Theme, speech speed, sections, **Import activity** popup (JSON), activity sounds |
 
 Default PIN for admin + teacher verification: **`1234`** (change in Admin → settings API / future UI).
 
@@ -51,7 +51,7 @@ target/uploads/              # optional media
 
 - Seeded sections: Animals, Plants, Space, Words, Shapes  
 - Extensible activity JSON schema — see `PLAN.md` and `docs/ai-skill-prompt.md`  
-- Admin → paste AI-generated JSON to add activities
+- Admin → Activities → **Import activity** → paste AI JSON (success banner + list update)
 
 ## Docs
 

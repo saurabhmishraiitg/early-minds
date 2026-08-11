@@ -4,6 +4,7 @@ import { apiFetch } from "../lib/api.js";
 import { playPop, unlockAudio } from "../lib/audio.js";
 import { useApp } from "./AppContext.jsx";
 import PinGate from "./PinGate.jsx";
+import AdminActivitySounds from "./AdminActivitySounds.jsx";
 
 const EMPTY_ACTIVITY = `{
   "activityId": "act-new-example",
@@ -41,7 +42,7 @@ const EMPTY_ACTIVITY = `{
       }
     }
   ],
-  "teacherVerification": { "required": true, "verificationType": "passcode", "passcode": "1234" }
+  "teacherVerification": { "required": true, "verificationType": "passcode" }
 }`;
 
 export default function AdminPanel() {
@@ -50,11 +51,17 @@ export default function AdminPanel() {
   const [authed, setAuthed] = useState(false);
   const [sections, setSections] = useState([]);
   const [activities, setActivities] = useState([]);
-  const [jsonText, setJsonText] = useState(EMPTY_ACTIVITY);
+  const [jsonText, setJsonText] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState("");
   const [newSectionTitle, setNewSectionTitle] = useState("");
   const [newSectionIcon, setNewSectionIcon] = useState("🌈");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [banner, setBanner] = useState(null); // { kind: 'ok'|'warn'|'err', text: string }
+
+  function showBanner(kind, text) {
+    setBanner({ kind, text });
+  }
 
   async function reload() {
     const [secs, acts] = await Promise.all([
@@ -68,8 +75,14 @@ export default function AdminPanel() {
   useEffect(() => {
     if (!authed) return;
     unlockAudio();
-    reload().catch((err) => setError(err.message));
+    reload().catch((err) => showBanner("err", err.message));
   }, [authed]);
+
+  useEffect(() => {
+    if (!banner || banner.kind === "err") return undefined;
+    const t = window.setTimeout(() => setBanner(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [banner]);
 
   if (!authed) {
     return (
@@ -87,45 +100,87 @@ export default function AdminPanel() {
   async function saveTheme(theme) {
     playPop();
     await updateSettings({ theme });
-    setMessage(`Theme → ${theme}`);
+    showBanner("ok", `Theme → ${theme}`);
   }
 
   async function saveViewport(preferredViewport) {
     playPop();
     await updateSettings({ preferredViewport });
-    setMessage(`Viewport → ${preferredViewport}`);
+    showBanner("ok", `Viewport → ${preferredViewport}`);
+  }
+
+  async function saveSpeechRate(speechRate) {
+    playPop();
+    await updateSettings({ speechRate });
+    showBanner("ok", `Speech speed → ${speechRate}`);
   }
 
   async function createSection() {
     playPop();
-    setError("");
     try {
       await apiFetch("/api/sections", {
         method: "POST",
         body: JSON.stringify({ title: newSectionTitle, icon: newSectionIcon }),
       });
       setNewSectionTitle("");
-      setMessage("Section added");
+      showBanner("ok", "Section added");
       await reload();
       await refreshSettings();
     } catch (err) {
-      setError(err.message);
+      showBanner("err", err.message);
     }
+  }
+
+  function openImportModal() {
+    playPop();
+    setImportError("");
+    setJsonText("");
+    setImportOpen(true);
+  }
+
+  function closeImportModal() {
+    if (importing) return;
+    playPop();
+    setImportOpen(false);
+    setImportError("");
+    setJsonText("");
   }
 
   async function importActivity() {
     playPop();
-    setError("");
+    setImportError("");
+    let payload;
     try {
-      const payload = JSON.parse(jsonText);
-      await apiFetch("/api/activities", {
+      payload = JSON.parse(jsonText);
+    } catch {
+      setImportError("JSON is invalid — check commas, quotes, and braces.");
+      return;
+    }
+
+    setImporting(true);
+    try {
+      const result = await apiFetch("/api/activities", {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      setMessage(`Added: ${payload.title}`);
+      const title = result?.activity?.title || payload.title || "Activity";
+      const warnings = result?.warnings || [];
+      setImportOpen(false);
+      setJsonText("");
+      setImportError("");
       await reload();
+      if (warnings.length) {
+        showBanner(
+          "warn",
+          `Imported “${title}” — ${warnings.length} media file(s) failed (emoji/TTS fallback). Fix under Activity sounds.`,
+        );
+      } else {
+        showBanner("ok", `Imported “${title}” successfully — media downloaded.`);
+      }
     } catch (err) {
-      setError(err.message);
+      setImportError(err.message || "Import failed");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -133,9 +188,16 @@ export default function AdminPanel() {
     playPop();
     if (!window.confirm("Delete this activity?")) return;
     await apiFetch(`/api/activities/${id}`, { method: "DELETE" });
-    setMessage("Activity deleted");
+    showBanner("ok", "Activity deleted");
     await reload();
   }
+
+  const bannerClass =
+    banner?.kind === "ok"
+      ? "em-banner em-banner-ok"
+      : banner?.kind === "warn"
+        ? "em-banner em-banner-warn"
+        : "em-banner em-banner-err";
 
   return (
     <div className="em-shell em-admin" style={{ overflow: "auto" }}>
@@ -148,10 +210,10 @@ export default function AdminPanel() {
         </button>
       </header>
 
-      {message ? <div className="em-card">{message}</div> : null}
-      {error ? (
-        <div className="em-card" style={{ borderColor: "#ef4444" }}>
-          {error}
+      {banner ? (
+        <div className={`em-card ${bannerClass}`} role="status">
+          {banner.kind === "ok" ? "✅ " : banner.kind === "warn" ? "⚠️ " : "❌ "}
+          {banner.text}
         </div>
       ) : null}
 
@@ -172,6 +234,29 @@ export default function AdminPanel() {
           >
             ❄️ Frozen Kingdom
           </button>
+        </div>
+      </section>
+
+      <section className="em-card">
+        <h2 style={{ marginTop: 0 }}>Speech speed</h2>
+        <p style={{ color: "var(--em-ink-soft)", fontWeight: 600, marginTop: 0 }}>
+          How fast the app talks to your child (slower is usually better for age 5).
+        </p>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          {[
+            { id: "slow", label: "🐢 Slow" },
+            { id: "medium", label: "🙂 Medium" },
+            { id: "fast", label: "🐇 Fast" },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`em-tap ${(settings.speechRate || "slow") === opt.id ? "em-tap-primary" : ""}`}
+              onPointerDown={() => saveSpeechRate(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
       </section>
 
@@ -221,51 +306,152 @@ export default function AdminPanel() {
       </section>
 
       <section className="em-card">
-        <h2 style={{ marginTop: 0 }}>Activities</h2>
-        <ul style={{ listStyle: "none", padding: 0 }}>
-          {activities.map((a) => (
-            <li
-              key={a.activityId}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 10,
-                alignItems: "center",
-                marginBottom: 10,
-              }}
-            >
-              <span style={{ fontWeight: 700 }}>
-                {a.title} <span style={{ opacity: 0.55 }}>({a.sectionId})</span>
-              </span>
-              <button type="button" className="em-tap" onPointerDown={() => removeActivity(a.activityId)}>
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 12,
+            alignItems: "center",
+            flexWrap: "wrap",
+            marginBottom: 8,
+          }}
+        >
+          <h2 style={{ margin: 0 }}>Activities</h2>
+          <button type="button" className="em-tap em-tap-success" onPointerDown={openImportModal}>
+            ＋ Import activity
+          </button>
+        </div>
+        <p style={{ color: "var(--em-ink-soft)", fontWeight: 600, marginTop: 0 }}>
+          Paste AI JSON from `docs/ai-skill-prompt.md` in the import popup. New activities appear in
+          this list when saved.
+        </p>
+        {activities.length === 0 ? (
+          <p style={{ fontWeight: 700, opacity: 0.7 }}>No activities yet — import one to get started.</p>
+        ) : (
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {activities.map((a) => (
+              <li
+                key={a.activityId}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  alignItems: "center",
+                  marginBottom: 10,
+                }}
+              >
+                <span style={{ fontWeight: 700 }}>
+                  {a.title} <span style={{ opacity: 0.55 }}>({a.sectionId})</span>
+                </span>
+                <button type="button" className="em-tap" onPointerDown={() => removeActivity(a.activityId)}>
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="em-card">
-        <h2 style={{ marginTop: 0 }}>Import activity JSON</h2>
-        <p style={{ color: "var(--em-ink-soft)", fontWeight: 600 }}>
-          Paste output from the AI skill prompt (`docs/ai-skill-prompt.md`).
-        </p>
-        <textarea
-          rows={16}
-          value={jsonText}
-          onChange={(e) => setJsonText(e.target.value)}
-          spellCheck={false}
-          style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 }}
-        />
-        <button
-          type="button"
-          className="em-tap em-tap-success"
-          style={{ marginTop: 12 }}
-          onPointerDown={importActivity}
-        >
-          Save activity
-        </button>
+        <h2 style={{ marginTop: 0 }}>Activity sounds</h2>
+        <AdminActivitySounds activities={activities} onChanged={reload} />
       </section>
+
+      {importOpen ? (
+        <div
+          className="em-modal-backdrop"
+          role="presentation"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) closeImportModal();
+          }}
+        >
+          <div
+            className="em-card em-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="import-activity-title"
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: 12,
+                alignItems: "flex-start",
+              }}
+            >
+              <div>
+                <h2 id="import-activity-title" style={{ marginTop: 0, marginBottom: 8 }}>
+                  Import activity JSON
+                </h2>
+                <p style={{ color: "var(--em-ink-soft)", fontWeight: 600, marginTop: 0 }}>
+                  Paste output from the AI skill prompt. Use <strong>https://</strong> links for
+                  sounds/images — the server downloads them into local <code>/media</code>.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="em-tap"
+                disabled={importing}
+                onPointerDown={closeImportModal}
+                aria-label="Close import"
+              >
+                ✕
+              </button>
+            </div>
+
+            {importError ? (
+              <div className="em-card em-banner em-banner-err" style={{ marginBottom: 12 }}>
+                ❌ {importError}
+              </div>
+            ) : null}
+
+            <label htmlFor="activity-json" style={{ fontWeight: 800, display: "block", marginBottom: 8 }}>
+              Activity JSON
+            </label>
+            <textarea
+              id="activity-json"
+              rows={14}
+              value={jsonText}
+              onChange={(e) => setJsonText(e.target.value)}
+              spellCheck={false}
+              placeholder={EMPTY_ACTIVITY}
+              disabled={importing}
+              style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 }}
+            />
+
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 14 }}>
+              <button
+                type="button"
+                className="em-tap em-tap-success"
+                disabled={importing || !jsonText.trim()}
+                onPointerDown={importActivity}
+              >
+                {importing ? "Saving…" : "Save activity"}
+              </button>
+              <button
+                type="button"
+                className="em-tap"
+                disabled={importing}
+                onPointerDown={closeImportModal}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="em-tap"
+                disabled={importing}
+                onPointerDown={() => {
+                  playPop();
+                  setJsonText(EMPTY_ACTIVITY);
+                  setImportError("");
+                }}
+              >
+                Load template
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

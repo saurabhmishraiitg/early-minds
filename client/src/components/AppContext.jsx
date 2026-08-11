@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../lib/api.js";
+import { setSpeechRatePreset } from "../lib/audio.js";
 
 const AppContext = createContext(null);
 
@@ -8,6 +9,7 @@ export function AppProvider({ children }) {
     theme: "unicorn",
     preferredViewport: "ipad-landscape",
     appName: "Early Minds",
+    speechRate: "slow",
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -15,6 +17,7 @@ export function AppProvider({ children }) {
   async function refreshSettings() {
     const data = await apiFetch("/api/settings");
     setSettings((prev) => ({ ...prev, ...data }));
+    setSpeechRatePreset(data.speechRate || "slow");
     return data;
   }
 
@@ -27,6 +30,10 @@ export function AppProvider({ children }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme || "unicorn");
   }, [settings.theme]);
+
+  useEffect(() => {
+    setSpeechRatePreset(settings.speechRate || "slow");
+  }, [settings.speechRate]);
 
   const value = useMemo(
     () => ({

@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   teacherPin: "1234",
   preferredViewport: "ipad-landscape",
   appName: "Early Minds",
+  speechRate: "slow",
 };
 
 export function seedDatabase({ force = false } = {}) {

@@ -17,6 +17,7 @@ test("seed activities match required schema fields", () => {
     assert.ok(act.notebookTask?.taskType);
     assert.ok(Array.isArray(act.steps) && act.steps.length >= 1);
     assert.ok(act.steps[0].scaffoldedHint?.prerequisitePracticeTask);
-    assert.equal(act.teacherVerification?.passcode, "1234");
+    assert.ok(act.teacherVerification?.required !== false);
+    assert.ok(act.teacherVerification?.verificationType);
   }
 });
