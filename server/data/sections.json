@@ -1,0 +1,32 @@
+[
+  {
+    "id": "fauna",
+    "title": "Animals",
+    "icon": "🦁",
+    "sort_order": 1
+  },
+  {
+    "id": "flora",
+    "title": "Plants",
+    "icon": "🌸",
+    "sort_order": 2
+  },
+  {
+    "id": "cosmos",
+    "title": "Space",
+    "icon": "🌙",
+    "sort_order": 3
+  },
+  {
+    "id": "phonics",
+    "title": "Words",
+    "icon": "🔤",
+    "sort_order": 4
+  },
+  {
+    "id": "logic",
+    "title": "Shapes",
+    "icon": "🔷",
+    "sort_order": 5
+  }
+]

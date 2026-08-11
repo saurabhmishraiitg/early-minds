@@ -1,0 +1,16 @@
+{
+	# Enable local HTTPS (requires: brew install caddy nss)
+	local_certs
+	log {
+		level ERROR
+	}
+}
+
+# Main UI (Vite in dev, or Express static in prod — Caddy always points at UI port in workspace file)
+https://minds.local {
+	reverse_proxy localhost:5174
+}
+
+https://api.minds.local {
+	reverse_proxy localhost:3100
+}

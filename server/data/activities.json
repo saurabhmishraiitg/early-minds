@@ -1,0 +1,413 @@
+[
+  {
+    "activityId": "act-lion-roar",
+    "sectionId": "fauna",
+    "title": "Lion Roar",
+    "targetAge": 5,
+    "themeOverride": null,
+    "instructions": {
+      "text": "Listen to the lion, then draw a lion in your notebook!",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "draw_object",
+      "displayPromptText": "Draw a lion 🦁",
+      "spokenInstruction": "Draw a big friendly lion in your notebook."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Tap the lion to hear its roar!",
+        "interactionType": "tap_audio_listen",
+        "options": [
+          {
+            "optionId": "opt_lion",
+            "label": "Lion",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "🦁",
+            "speakText": "Roooaar! That is a lion."
+          },
+          {
+            "optionId": "opt_cat",
+            "label": "Cat",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": false,
+            "emoji": "🐱",
+            "speakText": "Meow! That is a cat."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the animal that says ROAR!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "opt_lion"
+          },
+          "hintMedia": {
+            "text": "A lion has a fluffy mane around its face. Draw the mane like a sunny circle!",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
+  },
+  {
+    "activityId": "act-copy-sun-sentence",
+    "sectionId": "phonics",
+    "title": "Sunny Sentence",
+    "targetAge": 5,
+    "themeOverride": null,
+    "instructions": {
+      "text": "Listen to the sentence, then copy it carefully in your notebook.",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "copy_sentence",
+      "displayPromptText": "The sun is warm and bright.",
+      "spokenInstruction": "Copy this sentence in your notebook: The sun is warm and bright."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Tap play to hear the sentence, then write it in your notebook.",
+        "interactionType": "notebook_sentence_copy",
+        "options": [
+          {
+            "optionId": "opt_sentence",
+            "label": "The sun is warm and bright.",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "☀️",
+            "speakText": "The sun is warm and bright."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the word that means sunny and warm.",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "opt_sun"
+          },
+          "hintMedia": {
+            "text": "Start with a capital T. Remember spaces between words!",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
+  },
+  {
+    "activityId": "act-spell-cat",
+    "sectionId": "phonics",
+    "title": "Spell CAT",
+    "targetAge": 5,
+    "themeOverride": null,
+    "instructions": {
+      "text": "Listen to the sounds, then write C-A-T in your notebook.",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "write_word",
+      "displayPromptText": "CAT",
+      "spokenInstruction": "Write the word cat in your notebook. C. A. T."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Tap each letter sound, then write CAT in your notebook.",
+        "interactionType": "notebook_write_spell",
+        "options": [
+          {
+            "optionId": "opt_c",
+            "label": "C",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "🅲",
+            "speakText": "Cuh"
+          },
+          {
+            "optionId": "opt_a",
+            "label": "A",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "🅰",
+            "speakText": "Aaa"
+          },
+          {
+            "optionId": "opt_t",
+            "label": "T",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "🆃",
+            "speakText": "Tuh"
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the letter that makes the first sound in Cat.",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "opt_c"
+          },
+          "hintMedia": {
+            "text": "C… A… T — three friendly letters standing in a row!",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
+  },
+  {
+    "activityId": "act-circle-shape",
+    "sectionId": "logic",
+    "title": "Find the Circle",
+    "targetAge": 5,
+    "themeOverride": null,
+    "instructions": {
+      "text": "Find the circle, then draw circles in your notebook.",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "draw_shape",
+      "displayPromptText": "Draw 3 circles ○○○",
+      "spokenInstruction": "Draw three circles in your notebook."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Tap the circle!",
+        "interactionType": "tap_identify",
+        "options": [
+          {
+            "optionId": "opt_circle",
+            "label": "Circle",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "⭕",
+            "speakText": "Yes! That is a circle."
+          },
+          {
+            "optionId": "opt_square",
+            "label": "Square",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": false,
+            "emoji": "⬛",
+            "speakText": "That is a square."
+          },
+          {
+            "optionId": "opt_triangle",
+            "label": "Triangle",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": false,
+            "emoji": "🔺",
+            "speakText": "That is a triangle."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the round shape!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "opt_circle"
+          },
+          "hintMedia": {
+            "text": "A circle is round like a ball or the moon. No corners!",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
+  },
+  {
+    "activityId": "act-bee-fact",
+    "sectionId": "flora",
+    "title": "Busy Bee Fact",
+    "targetAge": 5,
+    "themeOverride": null,
+    "instructions": {
+      "text": "Learn a fun bee fact, then draw a bee and write the word BEE.",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "log_fact",
+      "displayPromptText": "Draw a bee 🐝 and write: BEE",
+      "spokenInstruction": "Draw a bee and write the word bee in your notebook."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Tap the bee to hear a fun fact!",
+        "interactionType": "audio_fact_quiz",
+        "options": [
+          {
+            "optionId": "opt_bee",
+            "label": "Bee",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "🐝",
+            "speakText": "Fun fact! Bees dance to tell their friends where the flowers are."
+          },
+          {
+            "optionId": "opt_butterfly",
+            "label": "Butterfly",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": false,
+            "emoji": "🦋",
+            "speakText": "Butterflies have beautiful wings."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the buzzing insect!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "opt_bee"
+          },
+          "hintMedia": {
+            "text": "Bees have yellow and black stripes. Write B-E-E!",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
+  },
+  {
+    "activityId": "act-moon-night",
+    "sectionId": "cosmos",
+    "title": "Moon at Night",
+    "targetAge": 5,
+    "themeOverride": "frozen",
+    "instructions": {
+      "text": "Learn about the moon, then draw a night sky.",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "draw_object",
+      "displayPromptText": "Draw the moon and stars 🌙⭐",
+      "spokenInstruction": "Draw the moon and some stars in your notebook."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Tap the moon to hear about night time.",
+        "interactionType": "tap_audio_listen",
+        "options": [
+          {
+            "optionId": "opt_moon",
+            "label": "Moon",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": true,
+            "emoji": "🌙",
+            "speakText": "The moon shines at night. It does not make its own light — it reflects the sun."
+          },
+          {
+            "optionId": "opt_sun",
+            "label": "Sun",
+            "imageUrl": null,
+            "audioUrl": null,
+            "isCorrect": false,
+            "emoji": "☀️",
+            "speakText": "The sun shines in the daytime."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap what we see in the night sky!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "opt_moon"
+          },
+          "hintMedia": {
+            "text": "Draw a crescent moon and sprinkle little stars around it.",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
+  }
+]
