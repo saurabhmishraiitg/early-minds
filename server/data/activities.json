@@ -409,5 +409,255 @@
       "verificationType": "passcode",
       "passcode": "1234"
     }
+  },
+  {
+    "activityId": "act-flora-plant-life-cycle",
+    "sectionId": "flora",
+    "title": "How a Plant Grows",
+    "targetAge": 5,
+    "themeOverride": null,
+    "instructions": {
+      "text": "Watch how a tiny seed becomes a plant!",
+      "audioUrl": null,
+      "autoSpeakTTS": true
+    },
+    "notebookTask": {
+      "taskType": "draw_object",
+      "displayPromptText": "Draw the plant story: seed → sprout → flower!",
+      "spokenInstruction": "Draw the plant story in your notebook — seed, sprout, and flower."
+    },
+    "media": {
+      "type": "none",
+      "sourceUrl": "",
+      "embedType": "local",
+      "soundEffectUrl": null
+    },
+    "steps": [
+      {
+        "stepIndex": 1,
+        "prompt": "Open each card in order to see the plant story.",
+        "interactionType": "story_sequence",
+        "advanceMode": "after_all_seen",
+        "options": [
+          {
+            "optionId": "beat_seed",
+            "label": "Seed",
+            "emoji": "🌱",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "A tiny seed sleeps in the soil.",
+            "isCorrect": false,
+            "speakText": "A seed is sown in the ground."
+          },
+          {
+            "optionId": "beat_sprout",
+            "label": "Sprout",
+            "emoji": "🌿",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "A little sprout pops up!",
+            "isCorrect": false,
+            "speakText": "A sprout comes out of the seed."
+          },
+          {
+            "optionId": "beat_grow",
+            "label": "Grow",
+            "emoji": "☀️",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Water and sun help the plant grow tall.",
+            "isCorrect": false,
+            "speakText": "Water and sun make the plant grow."
+          },
+          {
+            "optionId": "beat_flower",
+            "label": "Flower",
+            "emoji": "🌸",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "A flower opens. Bees can help pollinate!",
+            "isCorrect": false,
+            "speakText": "A flower grows and gets pollinated."
+          },
+          {
+            "optionId": "beat_new_seed",
+            "label": "New seed",
+            "emoji": "🔁",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "A new seed falls and the story starts again!",
+            "isCorrect": false,
+            "speakText": "A new seed lands and grows another plant."
+          }
+        ]
+      },
+      {
+        "stepIndex": 2,
+        "prompt": "Where does a plant take in water first?",
+        "interactionType": "tap_card_explore",
+        "advanceMode": "after_correct",
+        "options": [
+          {
+            "optionId": "q1_roots",
+            "label": "Roots",
+            "emoji": "🪴",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Roots drink water from the soil.",
+            "isCorrect": true,
+            "speakText": "Roots!"
+          },
+          {
+            "optionId": "q1_leaves",
+            "label": "Leaves",
+            "emoji": "🍃",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Leaves make food with sunlight.",
+            "isCorrect": false,
+            "speakText": "Leaves."
+          },
+          {
+            "optionId": "q1_flower",
+            "label": "Flower",
+            "emoji": "🌼",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Flowers help make new seeds.",
+            "isCorrect": false,
+            "speakText": "Flower."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the part under the ground!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "q1_roots"
+          },
+          "hintMedia": {
+            "text": "Think about the part that digs into the soil.",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      },
+      {
+        "stepIndex": 3,
+        "prompt": "What happens when a plant gets no water?",
+        "interactionType": "tap_card_explore",
+        "options": [
+          {
+            "optionId": "q2_droopy",
+            "label": "Soft and droopy",
+            "emoji": "🥀",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Without water, the plant gets soft and droopy.",
+            "isCorrect": true,
+            "speakText": "It turns soft and droopy."
+          },
+          {
+            "optionId": "q2_taller",
+            "label": "Grows taller",
+            "emoji": "📏",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Plants need water to grow tall.",
+            "isCorrect": false,
+            "speakText": "Grows taller."
+          },
+          {
+            "optionId": "q2_sparkle",
+            "label": "Starts glowing",
+            "emoji": "✨",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Plants do not glow when thirsty!",
+            "isCorrect": false,
+            "speakText": "Starts glowing."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the sad wilted plant!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "q2_droopy"
+          },
+          "hintMedia": {
+            "text": "A thirsty plant looks floppy.",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      },
+      {
+        "stepIndex": 4,
+        "prompt": "How do water drops climb up the stem?",
+        "interactionType": "tap_card_explore",
+        "options": [
+          {
+            "optionId": "q3_stick",
+            "label": "They stick together",
+            "emoji": "🤝",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Water drops hold hands and climb in a line.",
+            "isCorrect": true,
+            "speakText": "They stick together like holding hands."
+          },
+          {
+            "optionId": "q3_jump",
+            "label": "They jump alone",
+            "emoji": "🦘",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Water climbs best when drops stay together.",
+            "isCorrect": false,
+            "speakText": "They jump alone."
+          },
+          {
+            "optionId": "q3_fly",
+            "label": "They fly up",
+            "emoji": "🕊️",
+            "imageUrl": null,
+            "audioUrl": null,
+            "videoUrl": null,
+            "factText": "Water does not fly up the stem.",
+            "isCorrect": false,
+            "speakText": "They fly up."
+          }
+        ],
+        "scaffoldedHint": {
+          "prerequisitePracticeTask": {
+            "taskPrompt": "Tap the friends holding hands!",
+            "taskType": "tap_matching_sound",
+            "requiredAnswer": "q3_stick"
+          },
+          "hintMedia": {
+            "text": "Water drops help each other climb.",
+            "imageUrl": null,
+            "audioUrl": null
+          }
+        }
+      }
+    ],
+    "teacherVerification": {
+      "required": true,
+      "verificationType": "passcode",
+      "passcode": "1234"
+    }
   }
 ]

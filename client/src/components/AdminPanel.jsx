@@ -27,7 +27,7 @@ const EMPTY_ACTIVITY = `{
     {
       "stepIndex": 1,
       "prompt": "Tap to listen!",
-      "interactionType": "tap_audio_listen",
+      "interactionType": "tap_audio_listen|tap_card_explore|tap_identify|story_sequence",
       "options": [
         { "optionId": "opt_1", "label": "Yes", "emoji": "⭐", "imageUrl": null, "audioUrl": null, "videoUrl": null, "factText": null, "isCorrect": true, "speakText": "Yes!" },
         { "optionId": "opt_2", "label": "Nope", "emoji": "🌙", "imageUrl": null, "audioUrl": null, "videoUrl": null, "factText": null, "isCorrect": false, "speakText": "Try again" }

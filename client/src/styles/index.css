@@ -260,12 +260,24 @@ a {
   gap: 16px;
 }
 
-.em-option {
-  min-height: 200px;
-  flex-direction: column;
-  font-size: 1.15rem;
-  padding: 12px;
-  gap: 10px;
+.em-option-locked {
+  opacity: 0.45;
+  filter: grayscale(0.35);
+  cursor: not-allowed;
+}
+
+.em-option-seen {
+  border-color: color-mix(in oklch, var(--em-success) 55%, var(--em-border));
+}
+
+.em-option-lock-badge,
+.em-option-seen-badge {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.em-option-seen-badge {
+  color: color-mix(in oklch, var(--em-success) 70%, var(--em-ink));
 }
 
 .em-option-media {

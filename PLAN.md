@@ -200,7 +200,21 @@ JSON
           "prompt": { "type": "string" },
           "interactionType": {
             "type": "string",
-            "enum": ["tap_identify", "tap_audio_listen", "tap_card_explore", "notebook_write_spell", "notebook_sentence_copy", "audio_fact_quiz"]
+            "enum": [
+              "tap_identify",
+              "tap_audio_listen",
+              "tap_card_explore",
+              "story_sequence",
+              "notebook_write_spell",
+              "notebook_sentence_copy",
+              "audio_fact_quiz"
+            ],
+            "description": "story_sequence = ordered cards unlock one-by-one (seen, not scored). Quiz types use isCorrect. Chain multiple steps for story then check-ins."
+          },
+          "advanceMode": {
+            "type": "string",
+            "enum": ["after_all_seen", "after_correct"],
+            "description": "Optional. Defaults: story_sequence → after_all_seen; quiz types → after_correct (then next step or notebook)."
           },
           "options": {
             "type": "array",
@@ -285,7 +299,7 @@ Main Screen Display & Physical Notebook Task.
 A Scaffolded Hint unlocked ONLY via a simple prerequisite tap task (e.g., tapping matching sound).
 Require teacher verification (passcode: "1234") before displaying completion celebration.
 OUTPUT JSON FORMAT REQUIREMENTS: Produce a single JSON object structured as follows:
-{ "activityId": "", "sectionId": "<fauna|flora|cosmos|phonics|logic>", "title": "", "targetAge": 5, "themeOverride": null, "instructions": { "text": "", "audioUrl": null, "autoSpeakTTS": true }, "notebookTask": { "taskType": "<write_word|copy_sentence|draw_shape|draw_object|log_fact>", "displayPromptText": "<Clear text prompt displayed on screen for child to copy/draw>", "spokenInstruction": "" }, "media": { "type": "<image|video|audio|none>", "sourceUrl": "", "embedType": "<youtube|local|external>", "soundEffectUrl": "<Optional sound clip, e.g., animal roar or bell>" }, "steps": [ { "stepIndex": 1, "prompt": "", "interactionType": "<tap_identify|tap_audio_listen|notebook_write_spell|notebook_sentence_copy|audio_fact_quiz>", "options": [ { "optionId": "opt_1", "label": "", "imageUrl": "", "audioUrl": null, "isCorrect": true }, { "optionId": "opt_2", "label": "", "imageUrl": "", "audioUrl": null, "isCorrect": false } ], "scaffoldedHint": { "prerequisitePracticeTask": { "taskPrompt": "<Simple practice activity to unlock hint, e.g., 'Tap the sound that matches!'>", "taskType": "tap_matching_sound", "requiredAnswer": "opt_1" }, "hintMedia": { "text": "", "imageUrl": "", "audioUrl": null } } } ], "teacherVerification": { "required": true, "verificationType": "passcode", "passcode": "1234" } }
+{ "activityId": "", "sectionId": "<fauna|flora|cosmos|phonics|logic>", "title": "", "targetAge": 5, "themeOverride": null, "instructions": { "text": "", "audioUrl": null, "autoSpeakTTS": true }, "notebookTask": { "taskType": "<write_word|copy_sentence|draw_shape|draw_object|log_fact>", "displayPromptText": "<Clear text prompt displayed on screen for child to copy/draw>", "spokenInstruction": "" }, "media": { "type": "<image|video|audio|none>", "sourceUrl": "", "embedType": "<youtube|local|external>", "soundEffectUrl": "<Optional sound clip, e.g., animal roar or bell>" }, "steps": [ { "stepIndex": 1, "prompt": "", "interactionType": "<tap_identify|tap_audio_listen|tap_card_explore|story_sequence|notebook_write_spell|notebook_sentence_copy|audio_fact_quiz>", "options": [ { "optionId": "opt_1", "label": "", "imageUrl": "", "audioUrl": null, "isCorrect": true }, { "optionId": "opt_2", "label": "", "imageUrl": "", "audioUrl": null, "isCorrect": false } ], "scaffoldedHint": { "prerequisitePracticeTask": { "taskPrompt": "<Simple practice activity to unlock hint, e.g., 'Tap the sound that matches!'>", "taskType": "tap_matching_sound", "requiredAnswer": "opt_1" }, "hintMedia": { "text": "", "imageUrl": "", "audioUrl": null } } } ], "teacherVerification": { "required": true, "verificationType": "passcode", "passcode": "1234" } }
 EXECUTION RULE: Process the user's raw input package and generate the output JSON now.
 Nuanced System Implementation Considerations
 When deploying an early-childhood web application targeted at native iPad Safari browsers over local home Wi-Fi in Phase 1, several technical edge cases require deliberate mitigation:

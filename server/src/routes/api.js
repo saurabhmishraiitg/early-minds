@@ -46,6 +46,26 @@ function validateActivityPayload(body) {
   if (!Array.isArray(body.steps) || body.steps.length < 1) {
     return "steps must be a non-empty array";
   }
+  const allowedTypes = new Set([
+    "tap_identify",
+    "tap_audio_listen",
+    "tap_card_explore",
+    "story_sequence",
+    "notebook_write_spell",
+    "notebook_sentence_copy",
+    "audio_fact_quiz",
+  ]);
+  for (const [index, step] of body.steps.entries()) {
+    if (!step || typeof step !== "object") {
+      return `steps[${index}] must be an object`;
+    }
+    if (!step.interactionType || !allowedTypes.has(step.interactionType)) {
+      return `steps[${index}].interactionType is missing or unsupported`;
+    }
+    if (!Array.isArray(step.options) || step.options.length < 1) {
+      return `steps[${index}].options must be a non-empty array`;
+    }
+  }
   return null;
 }
 

@@ -25,6 +25,7 @@ export function seedDatabase({ force = false } = {}) {
     for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
       if (getSetting(key) == null) setSetting(key, value);
     }
+    ensureMissingSeedActivities();
     return { seeded: false };
   }
 
@@ -66,6 +67,32 @@ export function seedDatabase({ force = false } = {}) {
     activities: activities.length,
   });
   return { seeded: true, sections: sections.length, activities: activities.length };
+}
+
+/** Insert any new activities.json rows that are missing from an already-seeded DB. */
+export function ensureMissingSeedActivities() {
+  const activities = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "activities.json"), "utf8"));
+  const maxSort =
+    db.prepare("SELECT COALESCE(MAX(sort_order), 0) AS m FROM activities").get().m || 0;
+  const insert = db.prepare(
+    `INSERT OR IGNORE INTO activities (id, section_id, title, payload, active, sort_order)
+     VALUES (?, ?, ?, ?, 1, ?)`,
+  );
+  let added = 0;
+  activities.forEach((activity, index) => {
+    const info = insert.run(
+      activity.activityId,
+      activity.sectionId,
+      activity.title,
+      JSON.stringify(activity),
+      maxSort + index + 1,
+    );
+    if (info.changes > 0) added += 1;
+  });
+  if (added > 0) {
+    logger.success("Added missing seed activities", { added });
+  }
+  return { added };
 }
 
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
